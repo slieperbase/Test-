@@ -1,0 +1,4 @@
+pypdf==6.17.0
+factur-x==7.10
+lxml==6.1.3
+gunicorn==27.0.1

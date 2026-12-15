@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<validation filename="pruefling.xml" datetime="2026-12-15 19:43:16">
+  <xml>
+    <info>
+      <version>2</version>
+      <profile>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</profile>
+      <validator version="2.27.0"/>
+      <rules>
+        <fired>92</fired>
+        <failed>0</failed>
+      </rules>
+      <duration unit="ms">1484</duration>
+    </info>
+    <summary status="valid"/>
+  </xml>
+  <summary status="valid"/>
+</validation>
+

@@ -1,0 +1,29 @@
+services:
+  erechnung:
+    build: .
+    image: erechnung-studio:latest
+    restart: unless-stopped
+    # Nur lokal veröffentlichen. Zugriff von außen ausschließlich über
+    # Tailscale Serve (privat im Tailnet) – kein Funnel, kein offener Port.
+    ports:
+      - "127.0.0.1:8501:8501"
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 2g
+    environment:
+      ERECHNUNG_VALIDIERUNG: pflicht
+      # Optional, nach pruefung/kosit_einrichten.sh /opt/kosit:
+      # ERECHNUNG_KOSIT_JAR: /opt/kosit/validationtool-standalone.jar
+      # ERECHNUNG_KOSIT_CONFIG: /opt/kosit/xrechnung-config
+    # volumes:
+    #   - /opt/kosit:/opt/kosit:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"

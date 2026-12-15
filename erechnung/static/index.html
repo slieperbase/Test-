@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Rechnung Studio</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="kopf">
+  <h1>E-Rechnung Studio</h1>
+  <p>Aus Ihren eigenen PDF-Rechnungen XRechnung 3.0 (UBL) und ZUGFeRD 2 / Factur-X (EN 16931) erzeugen.</p>
+  <ol class="schritte" aria-label="Fortschritt">
+    <li data-schritt="1" class="aktiv">1. PDF einlesen</li>
+    <li data-schritt="2">2. Daten prüfen</li>
+    <li data-schritt="3">3. Bestätigen &amp; herunterladen</li>
+  </ol>
+</header>
+
+<main>
+  <div id="meldungen" role="alert" aria-live="assertive" hidden></div>
+
+  <!-- Schritt 1 -->
+  <section id="schritt1" class="karte">
+    <h2>1. PDF-Rechnung einlesen</h2>
+    <p>Nur eigene, bereits erzeugte Rechnungen. Maximal 10 MiB. Das Original wird nicht verändert und nicht gespeichert.</p>
+    <label class="ablage" id="ablage">
+      <input type="file" id="datei" accept="application/pdf,.pdf">
+      <span>PDF auswählen oder hierher ziehen</span>
+    </label>
+    <p id="lesestatus" class="status" aria-live="polite"></p>
+  </section>
+
+  <!-- Schritt 2 -->
+  <section id="schritt2" class="karte" hidden>
+    <h2>2. Daten prüfen und ergänzen</h2>
+    <div class="zweispaltig">
+      <div class="vorschau">
+        <iframe id="pdfansicht" title="Original-PDF"></iframe>
+        <details>
+          <summary>Extrahierter Text</summary>
+          <pre id="pdftext"></pre>
+        </details>
+        <ul id="hinweise" class="hinweise"></ul>
+      </div>
+
+      <form id="formular" novalidate>
+        <fieldset>
+          <legend>Zielformat</legend>
+          <label class="inline"><input type="radio" name="format" value="xrechnung"> XRechnung (XML)</label>
+          <label class="inline"><input type="radio" name="format" value="zugferd"> ZUGFeRD/Factur-X (PDF)</label>
+          <label class="inline"><input type="radio" name="format" value="zip" checked> Beides als ZIP</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Rechnung</legend>
+          <div class="raster">
+            <label>Rechnungsnummer*<input data-pfad="rechnungsnummer" required maxlength="50"></label>
+            <label>Rechnungsdatum*<input type="date" data-pfad="rechnungsdatum" required></label>
+            <label>Fälligkeitsdatum*<input type="date" data-pfad="faelligkeitsdatum" required></label>
+            <label>Leistungsdatum<input type="date" data-pfad="leistungsdatum"></label>
+            <label class="nur-xr">Käuferreferenz / Leitweg-ID*
+              <input data-pfad="kaeuferreferenz" maxlength="100" placeholder="nur laut Angabe des Empfängers">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Verkäufer (Sie)</legend>
+          <div class="raster">
+            <label class="breit">Name*<input data-pfad="verkaeufer.name" required></label>
+            <label class="breit">Straße und Hausnummer*<input data-pfad="verkaeufer.strasse" required></label>
+            <label>PLZ*<input data-pfad="verkaeufer.plz" required></label>
+            <label>Ort*<input data-pfad="verkaeufer.ort" required></label>
+            <label>Land*<input data-pfad="verkaeufer.land" maxlength="2" value="DE" required></label>
+            <label>USt-IdNr.<input data-pfad="verkaeufer.ust_id" placeholder="DE123456789"></label>
+            <label>Steuernummer<input data-pfad="verkaeufer.steuernummer"></label>
+            <label class="nur-xr">Elektronische Adresse*<input data-pfad="verkaeufer.elektronische_adresse"></label>
+            <label class="nur-xr">Adresstyp<select data-pfad="verkaeufer.elektronische_adresse_schema" class="schemata"></select></label>
+            <label class="nur-xr">Kontakt Name*<input data-pfad="verkaeufer.kontakt.name"></label>
+            <label class="nur-xr">Kontakt Telefon*<input data-pfad="verkaeufer.kontakt.telefon" type="tel"></label>
+            <label class="nur-xr">Kontakt E-Mail*<input data-pfad="verkaeufer.kontakt.email" type="email"></label>
+          </div>
+          <p class="klein">USt-IdNr. oder Steuernummer ist Pflicht.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Käufer</legend>
+          <div class="raster">
+            <label class="breit">Name*<input data-pfad="kaeufer.name" required></label>
+            <label class="breit">Straße und Hausnummer*<input data-pfad="kaeufer.strasse" required></label>
+            <label>PLZ*<input data-pfad="kaeufer.plz" required></label>
+            <label>Ort*<input data-pfad="kaeufer.ort" required></label>
+            <label>Land*<input data-pfad="kaeufer.land" maxlength="2" value="DE" required></label>
+            <label class="nur-xr">Elektronische Adresse*<input data-pfad="kaeufer.elektronische_adresse"></label>
+            <label class="nur-xr">Adresstyp<select data-pfad="kaeufer.elektronische_adresse_schema" class="schemata"></select></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Zahlung (SEPA-Überweisung)</legend>
+          <div class="raster">
+            <label class="breit">IBAN*<input data-pfad="zahlung.iban" required></label>
+            <label>BIC<input data-pfad="zahlung.bic"></label>
+            <label>Kontoinhaber<input data-pfad="zahlung.kontoinhaber"></label>
+            <label class="breit">Verwendungszweck<input data-pfad="zahlung.verwendungszweck"></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Positionen</legend>
+          <div class="tabelle-rahmen">
+            <table class="positionen">
+              <thead><tr><th>Bezeichnung*</th><th>Menge*</th><th>Einheit</th><th>Einzelpreis netto*</th><th>USt</th><th><span class="sr">Aktion</span></th></tr></thead>
+              <tbody id="positionen"></tbody>
+            </table>
+          </div>
+          <button type="button" id="position-neu" class="zweitrangig">+ Position</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Summen laut PDF (zum Abgleich)</legend>
+          <div class="raster">
+            <label>Netto*<input data-pfad="summen_pdf.netto" inputmode="decimal" required></label>
+            <label>Umsatzsteuer*<input data-pfad="summen_pdf.ust" inputmode="decimal" required></label>
+            <label>Brutto*<input data-pfad="summen_pdf.brutto" inputmode="decimal" required></label>
+          </div>
+        </fieldset>
+
+        <div class="aktionen">
+          <button type="button" id="zurueck1" class="zweitrangig">Anderes PDF</button>
+          <button type="submit" id="pruefen">Eingaben bestätigen und prüfen</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Schritt 3 -->
+  <section id="schritt3" class="karte" hidden>
+    <h2>3. Bestätigen und herunterladen</h2>
+    <table class="summen">
+      <thead><tr><th></th><th>berechnet</th><th>laut PDF</th></tr></thead>
+      <tbody id="summen"></tbody>
+    </table>
+    <p id="formatanzeige"></p>
+    <label id="sichtpruefung-zeile" class="inline" hidden>
+      <input type="checkbox" id="sichtpruefung"> Ich habe alle Eingaben mit dem sichtbaren PDF abgeglichen (PDF ohne Textschicht).
+    </label>
+    <div class="aktionen">
+      <button type="button" id="zurueck2" class="zweitrangig">Zurück zu den Daten</button>
+      <button type="button" id="herunterladen">E-Rechnung erzeugen und herunterladen</button>
+    </div>
+    <p id="exportstatus" class="status" aria-live="polite"></p>
+    <p class="klein">Keine automatische Zustellung. Bitte die Datei selbst an den Empfänger übermitteln.</p>
+  </section>
+</main>
+<footer class="fuss"><span id="version"></span></footer>
+<script src="app.js"></script>
+</body>
+</html>

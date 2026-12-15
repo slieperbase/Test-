@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# Keine Rechnungen, Exporte oder Prüfberichte ins Repository
+*.pdf
+*.zip
+*-report.xml
+pruefberichte/lokal/
+# Ausnahme: Prüfberichte mit synthetischen Testdaten
+!pruefberichte/**
