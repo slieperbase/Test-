@@ -128,6 +128,8 @@ tailscale serve status
 
 ## Öffentliche Bereitstellung mit eigener Domain (Caddy, HTTPS und Login)
 
+**Kurzweg:** `pruefung/vps_einrichten.sh` als sudo-Benutzer auf dem VPS ausführen. Das Skript richtet Docker, Firewall, Deploy-Key, `.env` mit Login, Start und die Prüfungen von außen in einem Durchgang ein.
+
 Caddy übernimmt HTTPS (Let's Encrypt, automatisch erneuert) und einen Passwort-Login vor der gesamten Seite. Die App selbst ist weiterhin nur intern bzw. auf `127.0.0.1` erreichbar.
 
 1. DNS: A-Eintrag (ggf. AAAA) `rechnung.deine-domain.de` → IP des VPS.
