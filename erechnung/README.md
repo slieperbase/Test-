@@ -124,8 +124,24 @@ tailscale serve status
 
 - **Kein** `tailscale funnel`. Port 8501 nicht in der Firewall freigeben. Compose veröffentlicht ihn nur auf `127.0.0.1`.
 - Prüfen Sie den Zugriff von einem anderen Gerät im Tailnet unter `https://<vps-name>.<tailnet>.ts.net/`. Prüfen Sie auch, dass er von außerhalb **nicht** klappt. Erst danach gilt die Bereitstellung als erledigt.
-- Wird statt Tailscale eine öffentliche Domain gebraucht: zuerst HTTPS (Reverse Proxy) und eine verlässliche Zugangskontrolle einrichten. Die App hat keine eigene Anmeldung.
 - Keine Rechnungen, Zugangsdaten oder Exporte in Git, Logs oder Testartefakte. Die App protokolliert keine Rechnungsinhalte. Gunicorn schreibt kein Access-Log.
+
+## Öffentliche Bereitstellung mit eigener Domain (Caddy, HTTPS und Login)
+
+Caddy übernimmt HTTPS (Let's Encrypt, automatisch erneuert) und einen Passwort-Login vor der gesamten Seite. Die App selbst ist weiterhin nur intern bzw. auf `127.0.0.1` erreichbar.
+
+1. DNS: A-Eintrag (ggf. AAAA) `rechnung.deine-domain.de` → IP des VPS.
+2. Firewall: nur 22 (SSH), 80 und 443 offen, z. B. `sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw allow 443/udp && sudo ufw enable`.
+3. Passwort-Hash erzeugen: `docker run --rm -it caddy:2.11 caddy hash-password` (langes Passwort, z. B. aus dem Passwortmanager).
+4. `cp .env.beispiel .env`, die Werte eintragen und den Hash in **einfachen** Anführungszeichen setzen, dann `chmod 600 .env`.
+5. Starten:
+   ```bash
+   docker compose -f compose.yaml -f compose.public.yaml up -d --build
+   docker compose -f compose.yaml -f compose.public.yaml logs -f caddy   # Zertifikat abwarten
+   ```
+6. Prüfen: `https://rechnung.deine-domain.de` fragt nach dem Login. Ohne Login antwortet die Seite mit 401, und `http://` leitet auf `https://` um.
+
+Getestet in der Entwicklungsumgebung mit `DOMAIN=localhost` (Caddys interne CA): Ohne Login und mit falschem Passwort kommt 401, mit Login 200, und HTTP wird mit 308 auf HTTPS umgeleitet. Der komplette Browser-Ablauf (XRechnung, ZUGFeRD und ZIP, jeweils validiert) läuft über Caddy (`E2E_BENUTZER=… E2E_PASSWORT=… BASIS_URL=https://… tests/e2e/ausfuehren.sh`). Ein echtes Let's-Encrypt-Zertifikat lässt sich erst auf dem VPS mit der echten Domain prüfen.
 
 ## Nächste Ausbaustufen
 

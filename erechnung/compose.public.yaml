@@ -1,0 +1,32 @@
+# Öffentliche Bereitstellung mit eigener Domain.
+# Start: docker compose -f compose.yaml -f compose.public.yaml up -d --build
+# Die App selbst bleibt nur intern erreichbar; nach außen spricht nur Caddy (80/443).
+services:
+  caddy:
+    image: caddy:2.11
+    restart: unless-stopped
+    depends_on:
+      - erechnung
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN in .env setzen}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL in .env setzen}
+      LOGIN_BENUTZER: ${LOGIN_BENUTZER:?LOGIN_BENUTZER in .env setzen}
+      LOGIN_HASH: ${LOGIN_HASH:?LOGIN_HASH in .env setzen}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy_data:
+  caddy_config:

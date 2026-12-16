@@ -47,7 +47,12 @@ async function einlesen(page, datei) {
 
 (async () => {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ acceptDownloads: true, locale: "de-DE" });
+  // Optional für die öffentliche Variante hinter Caddy: E2E_BENUTZER / E2E_PASSWORT
+  const login = process.env.E2E_BENUTZER
+    ? { httpCredentials: { username: process.env.E2E_BENUTZER, password: process.env.E2E_PASSWORT || "" },
+        ignoreHTTPSErrors: process.env.E2E_TLS_IGNORIEREN === "1" }
+    : {};
+  const context = await browser.newContext({ acceptDownloads: true, locale: "de-DE", ...login });
   const page = await context.newPage();
   const konsolenfehler = [];
   page.on("console", (m) => {

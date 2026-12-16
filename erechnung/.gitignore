@@ -8,3 +8,4 @@ __pycache__/
 pruefberichte/lokal/
 # Ausnahme: Prüfberichte mit synthetischen Testdaten
 !pruefberichte/**
+.env

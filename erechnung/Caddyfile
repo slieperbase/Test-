@@ -1,0 +1,33 @@
+# Öffentlicher Zugang: HTTPS (automatisch per Let's Encrypt) + Login.
+# Werte kommen aus .env (siehe .env.beispiel).
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	# Ohne gültigen Login ist nichts erreichbar, auch nicht die Startseite.
+	basic_auth {
+		{$LOGIN_BENUTZER} {$LOGIN_HASH}
+	}
+
+	request_body {
+		max_size 13MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy erechnung:8501 {
+		transport http {
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+
+	# Kein Access-Log (keine Rechnungsdaten, keine Dateinamen in Logs)
+	log {
+		output discard
+	}
+}
