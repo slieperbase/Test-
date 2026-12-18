@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import de.localai.chat.CatalogModel
 import de.localai.chat.ChatViewModel
 import de.localai.chat.DownloadProgress
+import de.localai.chat.EngineType
+import de.localai.chat.engine.GeminiNanoBackend.Companion.Availability
 import de.localai.chat.ModelCatalog
 import de.localai.chat.ModelStatus
 import de.localai.chat.UiState
@@ -117,7 +119,24 @@ fun ModelsScreen(
                     )
                 }
             }
-            items(ModelCatalog.models, key = { it.id }) { model ->
+            item { NanoCard(state, vm, onUse) }
+            item { SectionHeader("Neue Modelle (LiteRT-LM)", "Empfohlen. Gemma 4 und Qwen3 können im Agent-Modus Dateien bearbeiten.") }
+            items(ModelCatalog.models.filter { it.engine == EngineType.LITERT }, key = { it.id }) { model ->
+                ModelCard(
+                    model = model,
+                    installed = model.fileName in installedNames,
+                    active = state.activeFile == model.fileName && state.modelStatus != ModelStatus.ERROR,
+                    progress = state.downloads[model.id],
+                    partial = vm.hasPartialDownload(model),
+                    deviceRamGb = state.deviceRamGb,
+                    onDownload = { vm.downloadModel(model) },
+                    onCancel = { vm.cancelDownload(model) },
+                    onUse = { onUse(model.fileName) },
+                    onDelete = { confirmDelete = model.fileName },
+                )
+            }
+            item { SectionHeader("Ältere Modelle (MediaPipe)", "Funktionieren weiterhin, sind aber schwächer.") }
+            items(ModelCatalog.models.filter { it.engine == EngineType.MEDIAPIPE }, key = { it.id }) { model ->
                 ModelCard(
                     model = model,
                     installed = model.fileName in installedNames,
@@ -154,7 +173,7 @@ fun ModelsScreen(
                 OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.FolderOpen, null)
                     Spacer(Modifier.size(8.dp))
-                    Text("Eigene .task-Datei importieren")
+                    Text("Eigene Modelldatei importieren (.litertlm / .task)")
                 }
             }
         }
@@ -202,6 +221,7 @@ private fun ModelCard(
                 if (active) Badge("Aktiv", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
                 if (model.recommended) Badge("Empfohlen", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
                 if (installed && !active) Badge("Heruntergeladen", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                if (model.goodForAgent) Badge("Agent-tauglich", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                 if (model.needsToken) Badge("Token nötig", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(model.description, style = MaterialTheme.typography.bodyMedium)
@@ -310,6 +330,65 @@ private fun TokenSection(token: String, onChange: (String) -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, subtitle: String) {
+    Column(Modifier.padding(top = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Gemini Nano: vorinstalliert auf unterstützten Geräten, kein Download über die App nötig. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NanoCard(state: UiState, vm: ChatViewModel, onUse: (String) -> Unit) {
+    val availability = state.nanoAvailability
+    val active = state.activeFile == ModelCatalog.GEMINI_NANO && state.modelStatus != ModelStatus.ERROR
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = if (active) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        else CardDefaults.cardColors(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Gemini Nano (vorinstalliert)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (active) Badge("Aktiv", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+                Badge("Kein Download", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+            Text(
+                "Googles Systemmodell, das auf manchen Handys (z. B. Pixel 9 und neuer) schon eingebaut ist. " +
+                    "Sehr schnell und sparsam, aber kurzes Gedächtnis; Deutsch ist offiziell noch nicht geprüft.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when (availability) {
+                null -> Text("Verfügbarkeit wird geprüft …", style = MaterialTheme.typography.bodySmall)
+                Availability.UNAVAILABLE -> Text(
+                    "Auf diesem Gerät nicht verfügbar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Availability.DOWNLOADABLE, Availability.DOWNLOADING ->
+                    if (state.nanoDownloading || availability == Availability.DOWNLOADING) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text("Android richtet Gemini Nano ein …", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Button(onClick = vm::downloadNano) { Text("Gemini Nano einrichten") }
+                    }
+                Availability.AVAILABLE ->
+                    if (active) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.size(8.dp))
+                            Text("Wird verwendet")
+                        }
+                    } else {
+                        Button(onClick = { onUse(ModelCatalog.GEMINI_NANO) }) { Text("Verwenden") }
+                    }
             }
         }
     }
